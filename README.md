@@ -16,12 +16,12 @@ Made by **SaikoSkan** ([youtube.com/@SaikoSkan](https://www.youtube.com/@SaikoSk
 ## Install
 Windows PowerShell:
 ```powershell
-git clone REPLACE_WITH_YOUR_REPO_URL "$HOME\.claude\skills\saiko-shorts"
+git clone https://github.com/SkanderManaa96/saiko-shorts "$HOME\.claude\skills\saiko-shorts"
 python -m pip install -r "$HOME\.claude\skills\saiko-shorts\requirements.txt"
 ```
 Mac or Linux:
 ```bash
-git clone REPLACE_WITH_YOUR_REPO_URL ~/.claude/skills/saiko-shorts
+git clone https://github.com/SkanderManaa96/saiko-shorts ~/.claude/skills/saiko-shorts
 python3 -m pip install -r ~/.claude/skills/saiko-shorts/requirements.txt
 ```
 Start Claude Code in an empty folder and type:

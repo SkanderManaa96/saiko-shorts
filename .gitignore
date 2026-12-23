@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+videos/
+*.rbxl
+*.rbxl.lock
+*.rbxlx
+*.rbxlx.lock
+node_modules/
+package-lock.json
+example/voice/
+example/out/
+example/sheets/
+example/takes/
