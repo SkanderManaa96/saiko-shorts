@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:L;src:url(/fonts/LilitaOne-Regular.ttf)}body{margin:0;font-family:L}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Draws the frames that drive.luau wrote. A drawn film of the same scene, not Roblox's own picture.
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1080, H = +Q.get('h') || 1920
+await document.fonts.load('40px L')
+const R = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NoToneMapping
+const S = new T.Scene(), cam = new T.PerspectiveCamera(50, W / H, .1, 1500); S.fog = new T.Fog('#fff', 100, 900)
+const hemi = new T.HemisphereLight('#fff', '#998', 1), sun = new T.DirectionalLight('#fff', 2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 3; sun.shadow.normalBias = .05; S.add(hemi, sun, sun.target)
+const lamps = [...Array(8)].map(() => { const l = new T.PointLight('#fff', 0, 20, 1.2); S.add(l); return l })
+const sky = new T.Mesh(new T.SphereGeometry(1200, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() } }, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-.02,.55,p.y)),1.);}' })); S.add(sky)
+const rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 }), comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(S, cam))
+const ao = new GTAOPass(S, cam, W, H); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1, scale: 1.1, samples: 12 }); ao.blendIntensity = .85; comp.addPass(ao)
+const bloom = new UnrealBloomPass(new T.Vector2(W / 2, H / 2), .28, .5, .92); comp.addPass(bloom)
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tint: { value: new T.Color() }, sat: { value: 0 }, con: { value: 0 }, exp: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D tDiffuse;uniform vec3 tint;uniform float sat,con,exp;void main(){vec3 c=texture2D(tDiffuse,u).rgb*tint*exp;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.+sat);c=(c-.18)*(1.+con)+.18;c=max(c,0.);c=c/(1.+max(c-vec3(.75),0.)*.8);gl_FragColor=vec4(c,1.);}' }); comp.addPass(grade); comp.addPass(new OutputPass())
+// shapes, all one stud big
+const wedge = new T.BufferGeometry(); { const v = [-.5,-.5,-.5, .5,-.5,-.5, .5,-.5,.5, -.5,-.5,.5, -.5,.5,.5, .5,.5,.5], i = [0,1,2,0,2,3, 3,2,5,3,5,4, 0,4,5,0,5,1, 0,3,4, 1,5,2]; wedge.setAttribute('position', new T.Float32BufferAttribute(v, 3)); wedge.setIndex(i) }
+const wg = wedge.toNonIndexed(); wg.computeVertexNormals()
+const head = new T.LatheGeometry([[0, -.5], [.4, -.5], [.47, -.47], [.5, -.4], [.5, .4], [.47, .47], [.4, .5], [0, .5]].map((p) => new T.Vector2(...p)), 40), cyl = new T.CylinderGeometry(.5, .5, 1, 40).rotateZ(Math.PI / 2), ball = new T.SphereGeometry(.5, 40, 24), boxes = new Map()
+const boxOf = (s) => { const k = s.map((x) => x.toFixed(2)).join(); if (!boxes.has(k)) { const m = Math.min(...s), r = Math.min(.07, m * .18); boxes.set(k, m > .15 && Math.max(...s) < 60 ? new RoundedBoxGeometry(...s, 2, r) : new T.BoxGeometry(...s)) } return boxes.get(k) }
+const rgb = (s) => { const c = s.split(',').map((x) => x / 255); return new T.Color().setRGB(...c, T.SRGBColorSpace) }, nums = (s) => s.split(',').map(Number)
+// soft material patterns, drawn here
+const pats = {}; const pat = (kind) => pats[kind] ??= (() => { const n = 256, c = Object.assign(document.createElement('canvas'), { width: n, height: n }), x = c.getContext('2d'); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n)
+  if (kind === 'Grass') for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${r() < .5 ? '0,40,0' : '255,255,200'},${.05 + r() * .13})`; x.fillRect(r() * n, r() * n, 2, 4 + r() * 5) }
+  else if (kind === 'WoodPlanks' || kind === 'Wood') { for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(60,25,0,${.03 + r() * .1})`; x.fillRect(0, i * 64, n, 64); x.fillStyle = 'rgba(40,15,0,.35)'; x.fillRect(0, i * 64, n, 2) } }
+  else for (let i = 0; i < 2200; i++) { x.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${.03 + r() * .06})`; x.fillRect(r() * n, r() * n, 3, 3) }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t })()
+const worldUV = (m, kind) => { m.map = null; m.onBeforeCompile = (sh) => { sh.uniforms.pt = { value: pat(kind) }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;varying vec3 wn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;wn=normalize(mat3(modelMatrix)*normal);'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;varying vec3 wn;uniform sampler2D pt;').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 an=abs(wn);vec2 q=an.y>.6?wp.xz:(an.x>.6?wp.zy:wp.xy);diffuseColor.rgb*=texture2D(pt,q/8.).rgb;') }; m.customProgramCacheKey = () => 'p' + kind }
+const PAT = ['Grass', 'WoodPlanks', 'Wood', 'Asphalt', 'Concrete'], faces = new Map()
+function faceTex(g, asp) {
+  const k = asp.toFixed(2) + g; if (faces.has(k)) return faces.get(k); const w = 512, h = Math.max(32, Math.round(512 / asp)), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d')
+  for (const it of g.split('|')) { const e = it.split('~')
+    if (e[0] === 'T') { let z = h * .8; x.font = `${z}px L`; const m = x.measureText(e[2]).width; if (m > w * .9) z *= w * .9 / m; x.font = `${z}px L`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; if (e[3]) { x.lineWidth = z * .2; x.strokeStyle = '#1a1230'; x.strokeText(e[2], w / 2, h / 2) } x.fillStyle = `rgb(${e[1]})`; x.fillText(e[2], w / 2, h / 2) }
+    else if (e[0] === 'F') { const [a, b, cw, ch] = nums(e[2]); x.save(); if (e[5] !== '-') { const q = nums(e[5]); x.beginPath(); x.rect(q[0] * w, q[1] * h, q[2] * w, q[3] * h); x.clip() }
+      x.translate((a + cw / 2) * w, (b + ch / 2) * h); x.rotate(e[3] * Math.PI / 180); x.beginPath()
+      if (+e[4]) { x.lineWidth = e[4] * w / 400; x.strokeStyle = `rgb(${e[1]})`; x.ellipse(0, 0, cw * w / 2, ch * h / 2, 0, 0, 7); x.stroke() } else { x.fillStyle = `rgb(${e[1]})`; x.roundRect(-cw * w / 2, -ch * h / 2, cw * w, ch * h, Math.min(cw * w, ch * h) / 2); x.fill() } x.restore() } }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; faces.set(k, t); return t
+}
+const TURN = { Front: [0, Math.PI, 0], Back: [0, 0, 0], Right: [0, Math.PI / 2, 0], Left: [0, -Math.PI / 2, 0], Top: [-Math.PI / 2, 0, 0], Bottom: [Math.PI / 2, 0, 0] }
+let objs = new Map(), dots = []
+const drop = (o) => { S.remove(o.g); o.m?.material.dispose() }
+window.reset = () => { objs.forEach(drop); objs.clear(); dots.forEach((d) => S.remove(d.m)); dots = [] }
+const mat4 = (c) => new T.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1)
+function part(a) {
+  const [, id, shape, col, size, cf, see, mat, cast] = a, s = nums(size); let o = objs.get(id); const key = shape + mat + (see > 0) + (shape === 'Block' ? size : '')
+  if (!o || o.key !== key) { if (o) drop(o); const neon = mat === 'Neon', glass = mat === 'Glass', m = neon ? new T.MeshBasicMaterial({ fog: false }) : new T.MeshStandardMaterial({ roughness: glass ? .12 : mat === 'Metal' ? .4 : .62, metalness: mat === 'Metal' ? .35 : 0 }); if (PAT.includes(mat)) worldUV(m, mat); m.transparent = see > 0
+    const geo = shape === 'Block' ? boxOf(s) : { Ball: ball, Cylinder: cyl, Head: head, Wedge: wg }[shape]; o = { key, g: new T.Group(), m: new T.Mesh(geo, m), s }; o.g.matrixAutoUpdate = false; o.g.add(o.m); S.add(o.g); objs.set(id, o) }
+  o.m.visible = see < .95; o.m.material.opacity = 1 - see; o.m.material.color.copy(rgb(col)); if (mat === 'Neon') o.m.material.color.multiplyScalar(1.15); if (shape === 'Ball') o.m.scale.set(...s); else if (shape !== 'Block') o.m.scale.set(...s)
+  const big = [...s].sort((x, y) => y - x); o.m.castShadow = +cast === 1 && mat !== 'Neon' && big[1] < 26 && see < .5; o.m.receiveShadow = mat !== 'Neon'; o.g.matrix.copy(mat4(nums(cf))); o.g.matrixWorldNeedsUpdate = true; o.s = s; o.pos = nums(cf).slice(0, 3); o.lamp = null
+  if (o.card) { o.g.remove(o.card); o.card = null } if (o.bill) { S.remove(o.bill); o.bill = null }
+}
+function gui(id, face, g) { const o = objs.get(id), s = o.s
+  if (face.startsWith('Bill')) { const z = +face.slice(4), t = faceTex(g + '~1', 5), b = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: true, fog: false })); b.scale.set(z, z / 5, 1); b.position.set(...o.pos); o.bill = b; o.g.add(b); b.position.set(0, 0, 0); o.card = b; o.bill = null; return }
+  const d = { Front: [s[0], s[1], s[2]], Back: [s[0], s[1], s[2]], Left: [s[2], s[1], s[0]], Right: [s[2], s[1], s[0]], Top: [s[0], s[2], s[1]], Bottom: [s[0], s[2], s[1]] }[face]
+  const c = new T.Mesh(new T.PlaneGeometry(d[0], d[1]), new T.MeshStandardMaterial({ map: faceTex(g, d[0] / d[1]), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); c.rotation.set(...TURN[face]); c.translateZ(d[2] / 2 + .012); c.receiveShadow = true; c.renderOrder = 2; o.card = c; o.g.add(c) }
+window.frame = (lines) => {
+  for (const d of dots) { d.age += 1 / 30; const k = d.age / d.life; d.m.visible = k < 1; d.m.position.addScaledVector(d.v, 1 / 30); d.v.multiplyScalar(.93); d.m.material.opacity = .9 * (1 - k); d.m.scale.setScalar(d.kind === 'smoke' ? 1.2 + k : .22 * (1 - .7 * k)) }
+  let t
+  for (const l of lines) { const a = l.split(' ')
+    if (a[0] === 'T') t = a
+    else if (a[0] === 'P') part(a)
+    else if (a[0] === 'L') objs.get(a[1]).lamp = { r: +a[2], b: +a[3], c: rgb(a[4]) }
+    else if (a[0] === 'G') gui(a[1], a[2], a.slice(3).join(' '))
+    else if (a[0] === 'X') { const o = objs.get(a[1]); if (o) { drop(o); objs.delete(a[1]) } }
+    else if (a[0] === 'E') for (let i = 0; i < Math.min(40, +a[4]); i++) { const f = (n) => { const q = Math.sin((i + 1) * n) * 43758.5; return q - Math.floor(q) }, v = new T.Vector3(f(12.9) - .5, f(78.2) - .3, f(37.7) - .5).normalize().multiplyScalar(4 + 6 * f(5.1)), m = new T.Mesh(ball, new T.MeshBasicMaterial({ color: rgb(a[3]), transparent: true, depthWrite: false })); m.position.set(...nums(a[1])); if (a[2] !== 'smoke') m.scale.setScalar(.2); S.add(m); dots.push({ m, v, age: 0, life: .5 + .5 * f(3.3), kind: a[2] }) } }
+  const C = mat4(nums(t[1])).multiply(new T.Matrix4().makeRotationZ(-Math.PI / 2)); C.decompose(cam.position, cam.quaternion, new T.Vector3()); cam.fov = 2 * Math.atan(Math.tan(t[2] * Math.PI / 360) * H / W) * 180 / Math.PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  const clock = +t[3], day = clock > 6.2 && clock < 17.9, amb = rgb(t[5]), out = rgb(t[6]), br = +t[4], tone = rgb(t[12]); sky.position.copy(cam.position)
+  sky.material.uniforms.a.value.set(day ? '#3f8fe8' : '#070b24'); sky.material.uniforms.b.value.set(day ? '#bfe2ff' : '#26306b'); if (clock > 17 && day) { sky.material.uniforms.a.value.set('#5b4fa8'); sky.material.uniforms.b.value.set('#ff9d5c') } S.fog.color.copy(sky.material.uniforms.b.value); S.fog.near = day ? 160 : 90; S.fog.far = day ? 1100 : 700
+  hemi.color.copy(amb).lerp(out, .5); hemi.groundColor.copy(amb).multiplyScalar(.7); { const c = hemi.color, l = .3 * c.r + .59 * c.g + .11 * c.b; hemi.intensity = 3.6 + 6 * Math.max(0, 1 - l / .12) } sun.color.set(day ? clock > 17 ? '#ffb27a' : '#fff1d8' : '#9fb4ff'); sun.intensity = br * (day ? .85 : .55)
+  const dir = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); dir.y = 0; dir.normalize(); const at = cam.position.clone().addScaledVector(dir, 26); at.y = 0; sun.target.position.copy(at); sun.position.copy(at).add(new T.Vector3(-34, 62, -44)); const sc = sun.shadow.camera, z = 46; sc.left = sc.bottom = -z; sc.right = sc.top = z; sc.near = 1; sc.far = 190; sc.updateProjectionMatrix()
+  const near = [...objs.values()].filter((o) => o.lamp).map((o) => ({ ...o, d: Math.hypot(...o.pos.map((x, i) => x - cam.position.getComponent(i))) })).sort((x, y) => x.d - y.d); lamps.forEach((l, i) => { const o = near[i]; l.intensity = o ? o.lamp.b * 7 : 0; if (o) { l.position.set(...o.pos); l.distance = o.lamp.r * 1.25; l.color.copy(o.lamp.c) } })
+  grade.uniforms.tint.value.copy(rgb(t[8])); grade.uniforms.sat.value = +t[9]; grade.uniforms.con.value = +t[10]; grade.uniforms.exp.value = 2 ** (+t[7])
+  comp.render(); return R.domElement.toDataURL('image/jpeg', .95).slice(23)
+}
+window.ready = true
+</script>

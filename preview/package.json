@@ -1,0 +1,1 @@
+{ "name": "saiko-shorts-preview", "private": true, "type": "module", "dependencies": { "luau-web": "1.5.1", "puppeteer": "25.19.0", "three": "0.187.0" } }

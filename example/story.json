@@ -1,0 +1,46 @@
+{
+ "title": "Every Lie Turns Off A Light",
+ "place": "SaikoExample",
+ "speakers": {
+  "narrator": { "provider": "free", "voice": "en-US-AnaNeural", "speed": 1.12, "actor": "me" },
+  "mom": { "provider": "free", "voice": "en-US-AvaNeural", "speed": 1.12 }
+ },
+ "lines": [
+  { "say": "In my town, every lie turns off a light." },
+  { "say": "So nobody ever lies.", "pause": 0.25 },
+  { "who": "mom", "say": "Did you eat the whole cake?" },
+  { "say": "Nope.", "pause": 0.7 },
+  { "say": "Just one lamp.", "pause": 0.15 },
+  { "say": "She didn't notice.", "pause": 0.2 },
+  { "who": "mom", "say": "Then what's on your face?" },
+  { "say": "Uh... toothpaste.", "pause": 0.8 },
+  { "say": "Okay. That was the whole street.", "pause": 0.2 },
+  { "who": "mom", "say": "Did you at least do your homework?" },
+  { "say": "Yes.", "pause": 1.0 },
+  { "say": "I didn't know the moon counted.", "pause": 0.35 },
+  { "say": "What lie would turn off YOUR street?", "pause": 0.5 }
+ ],
+ "shots": [
+  { "id": "a1", "line": 0, "see": "Night street, all lights on. A lamp goes dark on the word light", "sfx": [["whoosh", 0]] },
+  { "id": "a2", "line": 1, "see": "The kid smiles at us, cake crumbs on the face" },
+  { "id": "b1", "line": 2, "see": "Kitchen. Mom holds an empty cake plate", "sfx": [["hit", 0.05]] },
+  { "id": "b2", "line": 3, "see": "Close on the kid: smug face, lying", "sfx": [["pop", 0.1]] },
+  { "id": "a3", "line": 4, "see": "One street lamp switches off", "sfx": [["power_down", 0.15]] },
+  { "id": "b2x", "line": 5, "see": "Mom looks away at the window, the kid breathes out", "sfx": [["pop", 0.1]] },
+  { "id": "b3", "line": 6, "see": "Mom leans in and points at the kid's face" },
+  { "id": "b4", "line": 7, "see": "The kid covers the mouth, eyes wide", "sfx": [["boing", 0.6]] },
+  { "id": "a4", "line": 8, "see": "Lamps and houses go dark one after another", "sfx": [["thud", 0.2], ["thud", 0.5], ["thud", 0.8], ["thud", 1.1], ["power_down", 1.3]] },
+  { "id": "b5", "line": 9, "see": "Dark kitchen, mom with arms on hips" },
+  { "id": "b6", "line": 10, "see": "The kid, very close, sweating a tiny smile", "sfx": [["heartbeat", 0], ["riser", 0.2]] },
+  { "id": "a5", "line": 11, "see": "The moon switches off like a lamp and falls behind the houses", "sfx": [["power_down", 0.1], ["boom", 1.3]], "flash": "white" },
+  { "id": "a6", "line": 12, "see": "The kid holds the only light left and asks us", "sfx": [["ding", 0.1]] }
+ ],
+ "music": [
+  { "from": "a1", "mood": "playful", "level": -15 },
+  { "from": "b5", "mood": "tense", "level": -14 },
+  { "from": "a5", "mood": "spooky", "level": -13 }
+ ],
+ "overlays": [
+  { "shot": "a6", "at": 0.3, "text": "TELL ME IN THE COMMENTS", "y": 0.14, "size": 92 }
+ ]
+}
